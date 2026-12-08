@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>UPWARD — 올라가라</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=Noto+Sans+KR:wght@400;600;800;900&display=swap');
+:root{--ink:#102333;--mint:#b6f5d8;--paper:#f4f3eb;--orange:#ff6f49}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172d3c;color:var(--paper);font-family:'Silkscreen','Noto Sans KR',sans-serif;image-rendering:pixelated}canvas{display:block;width:100%;height:100%;cursor:none}.brand{position:fixed;top:25px;left:30px;pointer-events:none;letter-spacing:.18em;font-size:11px;font-weight:900;opacity:.62}.brand b{color:var(--mint)}.menu-toggle{position:fixed;top:22px;right:25px;width:45px;height:45px;border:1px solid #ffffff45;border-radius:50%;background:#102333;color:var(--mint);font:18px 'Silkscreen';cursor:pointer;box-shadow:4px 4px 0 #07131d;border:2px solid var(--mint);transition:.12s}.menu-toggle:hover{background:var(--mint);color:var(--ink);transform:translate(-2px,-2px);box-shadow:6px 6px 0 #07131d}.menu{position:fixed;inset:0;background:#081521dd;display:grid;place-items:center;opacity:0;visibility:hidden;transition:.2s;image-rendering:pixelated}.menu.open{opacity:1;visibility:visible}.panel{width:min(430px,calc(100% - 36px));padding:38px;border:4px solid #b6f5d8;background:#132a39;box-shadow:8px 8px 0 #07131d;transform:translateY(14px);transition:.2s;image-rendering:pixelated}.open .panel{transform:translateY(0)}.eyebrow{font-size:10px;font-weight:900;letter-spacing:.27em;color:var(--mint)}h1{font-family:'Press Start 2P','Noto Sans KR',sans-serif;font-size:clamp(22px,5vw,42px);line-height:1.35;margin:13px 0 9px;letter-spacing:-.04em}h1 span{color:var(--mint)}.sub{color:#a8bdc6;font-size:13px;margin:0 0 27px}.actions{display:grid;gap:9px}.actions button,.start{border:2px solid #426071;color:#eff7f4;background:#0e2230;padding:14px 16px;text-align:left;font:800 14px 'Noto Sans KR';cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:.12s;box-shadow:3px 3px 0 #07131d}.actions button:hover,.start:hover{border-color:var(--mint);background:#244457;transform:translate(-2px,-2px);box-shadow:5px 5px 0 #07131d}.actions button:active,.start:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #07131d}.actions button:disabled{opacity:.35;cursor:not-allowed;transform:none}.actions small{font-size:10px;font-weight:600;color:#9aafb8}.start{margin-top:11px;background:var(--mint);color:var(--ink);justify-content:center;text-align:center;border:2px solid #eafff2;box-shadow:4px 4px 0 #07131d}.hint{margin-top:23px;padding-top:17px;border-top:1px solid #ffffff1a;color:#91a7b1;font-size:11px;line-height:1.9}.hint strong{color:#eaf2ee}.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,12px);opacity:0;background:#102333dd;border:1px solid #ffffff24;padding:11px 17px;font-size:12px;transition:.25s;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}.title-screen{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(145deg,#172d3c,#23475a);transition:opacity .45s,visibility .45s}.title-screen.off{opacity:0;visibility:hidden;pointer-events:none}.titlebox{text-align:center;padding:24px}.titlebox h1{font-size:clamp(75px,15vw,150px);margin:8px 0 12px;text-shadow:0 12px 0 #0d1e2c}.titlebox h1 span{color:var(--mint)}.titlebox p{letter-spacing:.1em;color:#b6cbd0;font-size:12px}.titlebox .start{margin:32px auto 0;width:220px;text-align:center}.micro{font-size:10px!important;opacity:.65;margin-top:18px}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;cursor:crosshair}.brand{display:none}.menu-toggle{border-radius:0}.titlebox h1{font-size:clamp(32px,9vw,100px)} .menu{z-index:3}</style></head><body>
+<canvas id="game"></canvas><div class="brand">A GAME ABOUT <b>UP</b></div><button class="menu-toggle" id="toggle" aria-label="메뉴">＋</button>
+<div class="title-screen" id="title"><div class="titlebox"><div class="eyebrow">A HARDCORE VERTICAL PLATFORMER</div><h1>UP<span>WARD</span></h1><p>붙잡고 · 겨누고 · 날아올라</p><button class="start" id="begin">등반 시작 <span>↗</span></button><p class="micro">왼쪽 버튼으로 드래그한 뒤 놓아 점프하세요</p></div></div>
+<div class="menu" id="menu"><div class="panel"><div class="eyebrow">ALTITUDE IS EVERYTHING</div><h1>UP<span>WARD</span></h1><p class="sub" id="stateText">잠깐 숨을 고르세요.</p><div class="actions"><button id="pause">계속하기 <small>ESC</small></button><button id="restart">처음부터 <small>새 등반</small></button></div><div class="hint"><strong>조작</strong>　길게 끌수록 강하게 점프합니다.<br>캐릭터 위에서 놓으면 포인터 쪽으로, 아래에서 놓으면 반대쪽 위로 도약합니다.</div></div></div><div class="toast" id="toast"></div>
+<script>const WIDTH=480, HEIGHT=480, GRAVITY=1100, STEP=1/120;
+const names=['이끼 정원','수로','동굴 다리','구리 광산','석영 첨탑','서리 절벽','별의 제단'];
+const hues=[148,177,198,26,267,214,44];
+// Six positions per chamber. The second score specifies each solid cross section:
+// shelf, pillar, hanging tooth, step, wall berth, long beam.
+const plans=[
+ ['121232','spswbs'],['343212','btspsw'],['101232','wpcsts'],['323432','scbptw'],['123212','pwstcb'],
+ ['343212','wbstpc'],['101012','cpwtps'],['323432','bstwcp'],['121012','swcpbt'],['343212','tpbscw'],
+ ['123432','cstwbp'],['101232','wpctbs'],['321012','btpcws'],['343432','wscptb'],['121232','ctbpws'],
+ ['341232','pbwcts'],['101232','tcwbps'],['323412','cbptws'],['143212','stwpbc'],['323012','wctpbs'],
+ ['141232','bctwps'],['301232','twbpsc'],['323412','pswtcb'],['103432','cwptbs'],['341012','bpctws'],
+ ['143012','wtcbps'],['301432','pbtwsc'],['143212','ctpswb'],['341032','stcbwp'],['103412','wbpcts'],
+ ['341032','ctwbps'],['103412','btcpsw'],['341012','pcsbwt'],['143012','tcbwsp'],['301432','wptcsb']
+];
+const course=[], route=[], rooms=Array.from({length:35},()=>[]);
+function block(left,right,y,h,stage,type){
+ const id=course.length;course.push({left,right,x:(left+right)/2,w:right-left,y,h,stage,type});
+ for(let r=Math.max(0,Math.floor((y-h-210)/480));r<=Math.min(34,Math.floor((y+210)/480));r++)rooms[r].push(id);
+ return id;
+}
+block(8,472,18,26,0,'w');
+let previous=240;
+plans.forEach(([lanes,forms],room)=>{
+ const stage=Math.floor(room/5);
+ for(let j=0;j<6;j++){
+  const x=78+81*Number(lanes[j]), y=room*480+65+j*80+((room+j)%3-1)*5;
+  const type=forms[j], sign=Math.sign(x-previous)||1;
+  const half=23-stage*2, depth={s:10,p:55,t:38,c:14,w:22,b:15}[type];
+  let left=x-half,right=x+half;
+  if(type==='w'||type==='b'){
+    if(sign>0)right=type==='w'?472:Math.min(472,right+52);
+    else left=type==='w'?8:Math.max(8,left-52);
+  }
+  // A split landing spans each stage entrance. Only the ascent shaft is open.
+  if(room>0 && room%5===0 && j===0){
+   if(sign>0){left=previous+56;right=472;block(8,previous-56,y,18,stage,'w')}
+   else {left=8;right=previous-56;block(previous+56,472,y,18,stage,'w')}
+  }
+  // Add a takeoff lip and a little overshoot room at the first seam.
+  if(room===0 && j===5)right+=16;
+  if(room===1 && j===0)right+=20;
+  const id=block(left,right,y,depth,stage,type);
+  if(type==='c'||type==='t'){
+   const edge=sign>0?right-9:left;
+   block(edge,edge+9,y-depth,type==='c'?12:27,stage,type);
+  }
+  route.push({id,x,y});previous=x;
+ }
+});
+const summit=route.at(-1).id;
+function spawn(){return {x:240,y:18,vx:0,vy:0,ground:0,room:0,won:false}}
+function launch(p,angle,hold){
+ if(p.ground<0||p.won)return;
+ const speed=240+425*Math.min(1,Math.max(0,hold)/1.15);
+ p.vx=Math.cos(angle)*speed;p.vy=Math.sin(angle)*speed;p.ground=-1;
+}
+function advance(p){
+ if(p.ground>=0||p.won)return;
+ const nearby=rooms[Math.min(34,Math.max(0,Math.floor(p.y/480)))];
+ const oldX=p.x,oldY=p.y;
+ p.x=Math.min(466,Math.max(14,p.x+p.vx*STEP));
+ for(const id of nearby){
+  const b=course[id];if(oldY>=b.y||oldY+20<=b.y-b.h)continue;
+  if(oldX+6<=b.left&&p.x+6>b.left){p.x=b.left-6;p.vx=0}
+  if(oldX-6>=b.right&&p.x-6<b.right){p.x=b.right+6;p.vx=0}
+ }
+ p.vy-=GRAVITY*STEP;p.y+=p.vy*STEP;
+ for(const id of nearby){
+  const b=course[id];if(p.x+6<=b.left||p.x-6>=b.right)continue;
+  if(p.vy>0&&oldY+20<=b.y-b.h&&p.y+20>=b.y-b.h){p.y=b.y-b.h-20;p.vy=0}
+  if(p.vy<=0&&oldY>=b.y&&p.y<=b.y){p.y=b.y;p.vx=p.vy=0;p.ground=id;p.won=id===summit}
+ }
+ const room=Math.min(34,Math.max(0,Math.floor(p.y/480)));
+ if(p.ground>=0||p.vy<=0&&room<p.room)p.room=room;
+}
+
+
+
+const $=id=>document.getElementById(id), canvas=$('game'), g=canvas.getContext('2d');
+let p=spawn(), paused=true, started=false, hold=null, pointer=null, acc=0, last=0, land=0, drag=null;
+let audio, beat=0, nextBeat=0;
+const melody=[0,null,7,12,null,9,7,null, 4,null,7,null,2,null,null,null,
+              0,4,null,9,12,null,7,null, 2,null,5,4,null,2,null,null];
+const bass=[48,45,53,43];
+function enableAudio(){
+  try {
+    const Engine=window.AudioContext || window.webkitAudioContext;
+    if(!Engine)return;
+    if(!audio)audio=new Engine();
+    if(audio.state!=='running')audio.resume().catch(()=>{});
+    nextBeat=audio.currentTime+0.06;
+  }catch{}
+}
+function note(hz, endHz, duration, volume, wave, time){
+  if(!audio || audio.state!=='running')return;
+  const at=time??audio.currentTime;
+  const voice=audio.createOscillator(), envelope=audio.createGain();
+  voice.type=wave;voice.frequency.setValueAtTime(hz,at);
+  voice.frequency.exponentialRampToValueAtTime(endHz,at+duration);
+  envelope.gain.setValueAtTime(0.0001,at);
+  envelope.gain.exponentialRampToValueAtTime(volume,at+0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.0001,at+duration);
+  voice.connect(envelope);envelope.connect(audio.destination);
+  voice.onended=()=>{voice.disconnect();envelope.disconnect()};
+  voice.start(at);voice.stop(at+duration);
+}
+function playMusic(){
+  if(paused || !audio || audio.state!=='running')return;
+  const now=audio.currentTime;
+  if(nextBeat<now)nextBeat=now+0.01;
+  while(nextBeat<now+0.09){
+    const step=beat%32, key=bass[Math.floor(step/8)];
+    const hz=midi=>440*2**((midi-69)/12);
+    if(step%4===0)note(hz(key),hz(key),0.58,0.07,'sine',nextBeat);
+    if(melody[step]!==null){
+      const pitch=hz(60+melody[step]);
+      note(pitch,pitch,0.38,0.043,'triangle',nextBeat);
+    }
+    beat++;nextBeat+=0.28;
+  }
+}
+function scale(){return Math.min(innerWidth/WIDTH,innerHeight/HEIGHT)}
+function resize(){canvas.width=WIDTH;canvas.height=HEIGHT;canvas.style.width=WIDTH*scale()+'px';canvas.style.height=HEIGHT*scale()+'px'}
+onresize=resize;resize();
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function aim(){
+  if(!pointer)return Math.PI/2;
+  const dx=pointer.x-p.x, dy=p.room*HEIGHT+HEIGHT-p.y-8-pointer.y;
+  if (dx === 0 && dy === 0) return Math.PI/2;
+  return Math.atan2(Math.abs(dy), dy < 0 ? -dx : dx);
+}
+function draw(){
+  const stage=Math.floor(p.room/5), hue=hues[stage], tone=(l,s=32)=>'hsl('+hue+' '+s+'% '+l+'%)';
+  const screen=y=>(p.room+1)*HEIGHT-y;
+  rect(0,0,480,480,tone(10));
+  for(let i=0;i<60;i++){const x=(i*137+p.room*21)%477,y=(i*83+p.room*11)%477;rect(x,y,i%3?2:4,2,tone(22))}
+  for(let x of [37,401]){rect(x,0,38,480,tone(13));for(let y=22;y<480;y+=80)rect(x-3,y,44,6,tone(16))}
+  for(let y=0;y<480;y+=24)for(let x of [0,472]){rect(x,y,8,23,tone(28));rect(x+2,y+2,4,2,tone(40))}
+  g.font='bold 10px monospace';g.fillStyle=tone(46);g.fillText('0'+(stage+1)+' / 0'+(p.room%5+1),21,30);
+  for(let i=0;i<course.length;i++){
+    const t=course[i], y=screen(t.y), x=t.x-t.w/2;
+    if(y+t.h<0||y>480)continue;
+    const color=l=>'hsl('+hues[t.stage]+' 40% '+l+'%)';
+    rect(x,y,t.w,t.h,color(34));rect(x,y,t.w,3,color(76));
+        rect(x,y+t.h-3,t.w,3,color(22));
+    for(let k=4;k<t.w-4;k+=16)rect(x+k,y+4,3,2,color(52));
+    for(let k=12;k<t.h-4;k+=12)rect(x+2,y+k,t.w-4,2,color(29));
+    if(i===summit){rect(t.x-2,y-30,3,29,'#e8d08a');rect(t.x+1,y-30,15,9,'#ffd989')}
+  }
+  // Matching lantern marks the lip directly above the room boundary.
+  const next=route[(p.room+1)*6];
+  if(next){rect(next.x-4,0,8,3,'#aee6d3');rect(next.x-1,3,2,3,'#aee6d3')}
+  const y=screen(p.y), crouch=hold!==null?Math.round(5*Math.min(1,hold/1.15)):land>0?3:0;
+  rect(p.x-6,y-5,4,5,'#bb855b');rect(p.x+2,y-5,4,5,'#bb855b');
+  rect(p.x-7,y-18+crouch,14,14-crouch,'#df8c51');rect(p.x-5,y-20+crouch,10,3,'#ffd591');
+  rect(p.x-4,y-15+crouch,10,5,'#213542');rect(p.x+2,y-14+crouch,3,2,'#b5efdc');
+  if(hold!==null){const a=aim(), amt=Math.min(1,hold/1.15);for(let j=1;j<=2+amt*5;j++)rect(p.x+Math.cos(a)*j*5,y-8-Math.sin(a)*j*5,2,2,amt===1?'#ffe59a':'#aee6d3')}
+  if(land>0)for(const sign of [-1,1])rect(p.x+sign*(18-land*48),y-3,3,2,'#b8cfad');
+}
+function panel(){paused=true;cancelDrag();$('menu').classList.add('open');$('stateText').textContent=p.won?'정상 도착 · 35개 마디 완주':names[Math.floor(p.room/5)]+' · '+(p.room%5+1)+'번째 마디'}
+function play(){enableAudio();started=true;paused=false;hold=null;$('title').classList.add('off');$('menu').classList.remove('open');$('toggle').focus({preventScroll:true});$('toggle').blur()}
+$('begin').onclick=play;$('toggle').onclick=panel;$('pause').onclick=play;
+$('restart').onclick=()=>{p=spawn();play()};
+const fullDrag = WIDTH / 4;
+function pointerPosition(event) {
+  const bounds = canvas.getBoundingClientRect();
+  return {x:(event.clientX-bounds.left)*WIDTH/bounds.width,
+          y:(event.clientY-bounds.top)*HEIGHT/bounds.height};
+}
+function updateDrag(event) {
+  pointer = pointerPosition(event);
+  hold = 1.15 * Math.min(1, Math.hypot(pointer.x-drag.x, pointer.y-drag.y)/fullDrag);
+}
+function cancelDrag() {
+  const id = drag?.id;
+  drag = null;
+  hold = null;
+  if (id !== undefined && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+}
+canvas.onpointerdown = event => {
+  if (event.button !== 0 || drag || paused || p.ground < 0 || p.won) return;
+  event.preventDefault();
+  drag = {...pointerPosition(event), id:event.pointerId};
+  canvas.setPointerCapture(event.pointerId);
+  updateDrag(event);
+};
+canvas.onpointermove = event => {
+  if (drag?.id === event.pointerId) updateDrag(event);
+};
+canvas.onpointerup = event => {
+  if (drag?.id !== event.pointerId || event.button !== 0) return;
+  updateDrag(event);
+  note(220,440+hold*250,0.15,0.065,"triangle");
+  launch(p, aim(), hold);
+  cancelDrag();
+};
+canvas.onpointercancel = canvas.onlostpointercapture = event => {
+  if (drag?.id === event.pointerId) cancelDrag();
+};
+onkeydown = event => {
+  if (started && event.code === 'Escape' && !event.repeat) paused ? play() : panel();
+};
+onblur=()=>{if(started&&!paused)panel()};
+function frame(t){acc+=Math.min(.05,(t-last)/1000);last=t;
+  while(acc>=STEP){acc-=STEP;if(paused)continue;land=Math.max(0,land-STEP);const airborne=p.ground<0;advance(p);if(airborne&&p.ground>=0){land=.14;note(155,57,0.10,0.12,"triangle");if(p.won)panel()}}
+  playMusic();draw();requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+
+
+</script></body></html>
